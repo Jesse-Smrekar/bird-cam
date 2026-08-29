@@ -1,3 +1,4 @@
+# Template. Placeholders are substituted by server/deploy_pi.sh.
 [Unit]
 Description=bird-cam ingest service
 After=network-online.target
@@ -5,19 +6,12 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=birdcam
-Group=birdcam
-WorkingDirectory=/opt/birdcam/server
-Environment=BIRDCAM_CONFIG=/etc/birdcam/config.toml
-ExecStart=/opt/birdcam/venv/bin/uvicorn app:app --host 0.0.0.0 --port 8080
+User=__USER__
+WorkingDirectory=__SERVER_DIR__
+Environment=BIRDCAM_CONFIG=__CONFIG__
+ExecStart=__VENV__/bin/uvicorn app:app --host 0.0.0.0 --port __PORT__
 Restart=always
 RestartSec=5
-
-# The service needs write access to the library and its scratch dir only.
-ReadWritePaths=/external_drive/photos/birdcam /var/tmp/birdcam /var/log/birdcam
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
 NoNewPrivileges=yes
 
 [Install]
