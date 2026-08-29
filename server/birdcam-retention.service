@@ -1,0 +1,10 @@
+[Unit]
+Description=bird-cam clip retention sweep
+
+[Service]
+Type=oneshot
+User=birdcam
+Group=birdcam
+WorkingDirectory=/opt/birdcam/server
+Environment=BIRDCAM_CONFIG=/etc/birdcam/config.toml
+ExecStart=/opt/birdcam/venv/bin/python retention.py

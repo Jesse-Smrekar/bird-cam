@@ -1,0 +1,5 @@
+fastapi>=0.110
+uvicorn[standard]>=0.27
+# Pulls in torch. On a 64-bit Pi the aarch64 CPU wheels work as-is, but the
+# install is large -- set classifier.enabled = false to skip it entirely.
+ultralytics>=8.1

@@ -1,10 +1,9 @@
 #include <Arduino.h>
 #include "esp_camera.h"
 
-#define CAMERA_MODEL_XIAO_ESP32S3 
+#define CAMERA_MODEL_XIAO_ESP32S3
 #include "./headers/camera_pins.h"
-
-
+#include "config.h"
 
 static camera_config_t camera_config = {
     .pin_pwdn       = PWDN_GPIO_NUM,
@@ -24,24 +23,47 @@ static camera_config_t camera_config = {
     .pin_href       = HREF_GPIO_NUM,
     .pin_pclk       = PCLK_GPIO_NUM,
 
-    .xclk_freq_hz   = 20000000,
+    .xclk_freq_hz   = CAM_XCLK_HZ,
     .ledc_timer     = LEDC_TIMER_0,
     .ledc_channel   = LEDC_CHANNEL_0,
-    .pixel_format   = PIXFORMAT_JPEG, // YUV422|GRAYSCALE|RGB565|JPEG
-    .frame_size     = FRAMESIZE_UXGA, // QVGA|CIF|VGA|SVGA|XGA|SXGA|UXGA
-    .jpeg_quality   = 12, // 0 - 63.
-    .fb_count       = 2,
+    .pixel_format   = PIXFORMAT_JPEG,
+    .frame_size     = CAM_FRAME_SIZE,
+    .jpeg_quality   = CAM_JPEG_QUALITY,
+    .fb_count       = CAM_FB_COUNT,
     .fb_location    = CAMERA_FB_IN_PSRAM,
-    .grab_mode      = CAMERA_GRAB_WHEN_EMPTY
+    // We always want the most recent view of the world, not a queued backlog.
+    .grab_mode      = CAMERA_GRAB_LATEST,
+    // Unused here: the driver only consults this when pin_sccb_sda is -1, and
+    // we give it real pins. Stated explicitly so the struct is fully initialised.
+    .sccb_i2c_port  = 0
 };
 
-camera_fb_t* initializeCamera() {
+bool initializeCamera() {
     esp_err_t err = esp_camera_init(&camera_config);
     if (err != ESP_OK) {
         Serial.printf("!! Camera init failed with error 0x%x\n", err);
-        return nullptr;
+        return false;
     }
 
-    camera_fb_t* buffer = esp_camera_fb_get();
-    return buffer;
+    sensor_t* s = esp_camera_sensor_get();
+    if (!s) {
+        Serial.println("!! Camera sensor handle unavailable");
+        return false;
+    }
+    // The Sense normally ships an OV2640, but log it rather than assume: the
+    // old code only applied settings when it saw an OV3660.
+    Serial.printf("Camera sensor PID 0x%04x\n", s->id.PID);
+    s->set_framesize(s, CAM_FRAME_SIZE);
+
+    // Probe a frame so init failures surface here rather than mid-flight, and
+    // hand it straight back -- holding it would starve the driver's fb pool.
+    camera_fb_t* probe = esp_camera_fb_get();
+    if (!probe) {
+        Serial.println("!! Camera init: first frame grab failed");
+        return false;
+    }
+    Serial.printf("First frame: %ux%u, %u bytes\n",
+                  probe->width, probe->height, (unsigned)probe->len);
+    esp_camera_fb_return(probe);
+    return true;
 }

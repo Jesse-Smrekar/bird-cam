@@ -1,0 +1,51 @@
+# Copy to config.toml next to app.py, or point BIRDCAM_CONFIG at it.
+
+# Must match UPLOAD_TOKEN in the firmware's conf.h
+auth_token = "change-me"
+
+# Root of the Jellyfin library. Clips are filed under YYYY-MM-DD/ inside it.
+library_root = "/external_drive/photos/birdcam"
+
+# Scratch space for frames while a clip is being received and judged.
+work_dir = "/var/tmp/birdcam"
+
+log_path = "/var/log/birdcam/birdcam-events.log"
+
+# Refuse absurd uploads outright.
+max_frame_bytes = 1048576
+max_clip_bytes  = 209715200
+
+[classifier]
+# Set false to run the pipeline without any bird filtering -- every clip is
+# kept. Useful when first bringing the server up.
+enabled       = true
+model         = "yolov8n.pt"
+# Start here and tune from the event log. COCO's bird class was not trained on
+# close-up feeder shots, so this may need to go lower than feels comfortable.
+confidence    = 0.35
+imgsz         = 640
+sample_frames = 10
+
+[encode]
+crf        = 23
+preset     = "veryfast"
+# Clips are re-timed to constant frame rate for reliable seeking in Jellyfin.
+# Real elapsed time is preserved regardless of the capture rate.
+output_fps  = 10
+
+[rejects]
+# Non-bird clips are hard-deleted. Flip this on for a tuning week to keep one
+# small JPEG per rejected clip, so you can see what is actually triggering.
+keep_thumbnails = false
+thumbnail_dir   = "/external_drive/photos/birdcam/.rejects"
+
+[retention]
+# 6 months.
+days = 183
+
+[jellyfin]
+# Optional: poke Jellyfin so new clips appear immediately rather than waiting
+# for its own scan.
+enabled = false
+url     = "http://localhost:8096"
+api_key = ""
